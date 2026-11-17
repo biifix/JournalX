@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "./login/actions";
 
@@ -17,6 +18,9 @@ export default function Home() {
           <UserEmail />
         </Suspense>
       </p>
+      <Link href="/trades/new" className="mt-4 inline-block underline">
+        Log a trade
+      </Link>
       <form action={signOut} className="mt-4">
         <button className="rounded border border-neutral-400 px-3 py-1.5">
           Sign out
