@@ -15,7 +15,7 @@ async function FormWithInstruments() {
 
 export default function NewTradePage() {
   return (
-    <main className="mx-auto max-w-2xl p-8">
+    <main className="mx-auto w-full max-w-2xl p-8">
       <Link href="/" className="text-sm text-neutral-500">
         ← Home
       </Link>
