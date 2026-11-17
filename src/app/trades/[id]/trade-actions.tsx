@@ -1,6 +1,8 @@
 "use client";
 
 import { useActionState } from "react";
+import { TagPicker } from "@/components/tag-picker";
+import type { Tag } from "@/lib/types";
 import { deleteTrade, updateTrade, type EditState } from "./actions";
 
 const input = "w-full rounded border border-neutral-400 bg-transparent px-3 py-2";
@@ -9,10 +11,14 @@ export function EditForm({
   id,
   rating,
   notes,
+  tags,
+  selectedTagIds,
 }: {
   id: string;
   rating: number | null;
   notes: string | null;
+  tags: Tag[];
+  selectedTagIds: string[];
 }) {
   const [state, action, pending] = useActionState<EditState, FormData>(
     updateTrade.bind(null, id),
@@ -32,6 +38,7 @@ export function EditForm({
           className={`${input} max-w-24`}
         />
       </label>
+      <TagPicker tags={tags} selectedIds={selectedTagIds} />
       <label className="flex flex-col gap-1 text-sm">
         Notes
         <textarea name="notes" rows={4} defaultValue={notes ?? ""} className={input} />

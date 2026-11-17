@@ -1,6 +1,8 @@
 "use client";
 
 import { useActionState, useRef } from "react";
+import { TagPicker } from "@/components/tag-picker";
+import type { Tag } from "@/lib/types";
 import { createTrade, type CreateTradeState } from "./actions";
 
 export interface InstrumentOption {
@@ -20,7 +22,13 @@ function toIso(local: FormDataEntryValue | null): string {
   return Number.isNaN(d.getTime()) ? "" : d.toISOString();
 }
 
-export function TradeForm({ instruments }: { instruments: InstrumentOption[] }) {
+export function TradeForm({
+  instruments,
+  tags,
+}: {
+  instruments: InstrumentOption[];
+  tags: Tag[];
+}) {
   const formRef = useRef<HTMLFormElement>(null);
   const [state, action, pending] = useActionState<CreateTradeState, FormData>(
     async (prev, fd) => {
@@ -95,6 +103,10 @@ export function TradeForm({ instruments }: { instruments: InstrumentOption[] }) 
         Rating (1–5)
         <input name="rating" type="number" min={1} max={5} step={1} className={input} />
       </label>
+
+      <div className="col-span-2">
+        <TagPicker tags={tags} />
+      </div>
 
       <label className={`${label} col-span-2`}>
         Notes

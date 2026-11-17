@@ -23,6 +23,12 @@ export interface TradeSummary {
   r_multiple: number | null;
 }
 
+export interface Tag {
+  id: string;
+  kind: "setup" | "mistake";
+  name: string;
+}
+
 export interface Execution {
   id: string;
   side: "buy" | "sell";

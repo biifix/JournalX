@@ -3,7 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { formatDateTime, formatMoney, formatR, pnlClass } from "@/lib/format";
-import type { Execution, TradeSummary } from "@/lib/types";
+import { TagBadges } from "@/components/tag-badges";
+import type { Execution, Tag, TradeSummary } from "@/lib/types";
 import { DeleteButton, EditForm } from "./trade-actions";
 
 export const metadata = { title: "Trade · JournalX" };
@@ -24,7 +25,7 @@ async function TradeDetail({ params }: { params: Promise<{ id: string }> }) {
   if (!UUID.test(id)) notFound();
 
   const supabase = await createClient();
-  const [{ data: trade }, { data: fills }] = await Promise.all([
+  const [{ data: trade }, { data: fills }, { data: allTags }, { data: links }] = await Promise.all([
     supabase.from("trade_summary").select("*").eq("id", id).maybeSingle<TradeSummary>(),
     supabase
       .from("executions")
@@ -32,8 +33,13 @@ async function TradeDetail({ params }: { params: Promise<{ id: string }> }) {
       .eq("trade_id", id)
       .order("executed_at")
       .returns<Execution[]>(),
+    supabase.from("tags").select("id, kind, name").order("name").returns<Tag[]>(),
+    supabase.from("trade_tags").select("tag_id").eq("trade_id", id),
   ]);
   if (!trade) notFound();
+  const tags = allTags ?? [];
+  const selectedTagIds = (links ?? []).map((l) => l.tag_id as string);
+  const applied = tags.filter((t) => selectedTagIds.includes(t.id));
 
   return (
     <>
@@ -43,10 +49,11 @@ async function TradeDetail({ params }: { params: Promise<{ id: string }> }) {
           <span className="ml-3 rounded bg-neutral-500/20 px-2 py-0.5 text-sm font-normal">open</span>
         )}
       </h1>
-      <p className="mb-6 text-sm text-neutral-500">
+      <p className="mb-3 text-sm text-neutral-500">
         {formatDateTime(trade.opened_at)}
         {trade.is_closed && ` → ${formatDateTime(trade.closed_at)}`}
       </p>
+      <TagBadges tags={applied} className="mb-6" />
 
       <dl className="mb-8 grid grid-cols-2 gap-4 sm:grid-cols-4">
         <Stat label="Net P&L" value={formatMoney(trade.net_pnl)} cls={pnlClass(trade.net_pnl)} />
@@ -84,7 +91,13 @@ async function TradeDetail({ params }: { params: Promise<{ id: string }> }) {
       </table>
 
       <h2 className="mb-2 font-semibold">Review</h2>
-      <EditForm id={trade.id} rating={trade.rating} notes={trade.notes} />
+      <EditForm
+        id={trade.id}
+        rating={trade.rating}
+        notes={trade.notes}
+        tags={tags}
+        selectedTagIds={selectedTagIds}
+      />
 
       <div className="mt-10 border-t border-neutral-500/30 pt-6">
         <DeleteButton id={trade.id} />

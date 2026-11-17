@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { resolveTagIds } from "@/lib/tags";
 
 export type EditState = { error?: string; saved?: boolean };
 
@@ -21,6 +22,10 @@ export async function updateTrade(
   const notes = String(formData.get("notes") ?? "").trim() || null;
 
   const supabase = await createClient();
+
+  const tags = await resolveTagIds(supabase, formData);
+  if (!tags.ok) return { error: tags.error };
+
   const { data, error } = await supabase
     .from("trades")
     .update({ rating, notes })
@@ -29,7 +34,14 @@ export async function updateTrade(
   if (error) return { error: error.message };
   if (!data?.length) return { error: "Trade not found." };
 
+  const { error: tagError } = await supabase.rpc("set_trade_tags", {
+    p_trade_id: id,
+    p_tag_ids: tags.ids,
+  });
+  if (tagError) return { error: `Notes saved, but tags failed: ${tagError.message}` };
+
   revalidatePath("/trades");
+  revalidatePath(`/trades/${id}`);
   return { saved: true };
 }
 

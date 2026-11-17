@@ -2,7 +2,8 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { formatDateTime, formatMoney, formatR, pnlClass } from "@/lib/format";
-import type { TradeSummary } from "@/lib/types";
+import { TagBadges } from "@/components/tag-badges";
+import type { Tag, TradeSummary } from "@/lib/types";
 
 export const metadata = { title: "Trades · JournalX" };
 
@@ -17,6 +18,17 @@ async function TradeTable() {
     .returns<TradeSummary[]>();
 
   if (error) return <p role="alert">Couldn&apos;t load trades: {error.message}</p>;
+
+  const { data: links } = await supabase
+    .from("trade_tags")
+    .select("trade_id, tags(kind, name)")
+    .returns<{ trade_id: string; tags: Pick<Tag, "kind" | "name"> | null }[]>();
+  const tagsByTrade = new Map<string, Pick<Tag, "kind" | "name">[]>();
+  for (const l of links ?? []) {
+    if (!l.tags) continue;
+    tagsByTrade.set(l.trade_id, [...(tagsByTrade.get(l.trade_id) ?? []), l.tags]);
+  }
+
   if (!data?.length)
     return (
       <p className="text-neutral-500">
@@ -39,6 +51,7 @@ async function TradeTable() {
             <th className="pr-4 text-right">Qty</th>
             <th className="pr-4 text-right">Entry</th>
             <th className="pr-4 text-right">Exit</th>
+            <th className="pr-4">Tags</th>
             <th className="pr-4 text-right">Net P&amp;L</th>
             <th className="text-right">R</th>
           </tr>
@@ -57,6 +70,9 @@ async function TradeTable() {
               <td className="pr-4 text-right">{t.avg_entry ?? "—"}</td>
               <td className="pr-4 text-right">
                 {t.is_closed ? t.avg_exit : <span className="text-neutral-500">open</span>}
+              </td>
+              <td className="pr-4">
+                <TagBadges tags={tagsByTrade.get(t.id) ?? []} />
               </td>
               <td className={`pr-4 text-right ${pnlClass(t.net_pnl)}`}>
                 {formatMoney(t.net_pnl)}
