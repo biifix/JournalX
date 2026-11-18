@@ -1,26 +1,82 @@
 @import "tailwindcss";
 
+/*
+ * Design tokens from the Figma designs (light and dark trading journal).
+ * Light is the default; dark follows the system preference.
+ * Gain/loss colors are never the only signal: values carry a +/− sign and labels.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --bg: #f6f7f9;
+  --sidebar: #f6f7f9;
+  --surface: #ffffff;
+  --surface-2: #f0f2f5; /* chips, table headers, inactive cells */
+  --field: #ffffff;
+  --line: #e5e8ed;
+  --line-strong: #abb2bd;
+  --ink: #202630;
+  --ink-2: #596372;
+  --ink-3: #727b89;
+  --accent: #4265c9;
+  --accent-ink: #ffffff;
+  --accent-soft: #edf1fc;
+  --pos: #218267;
+  --pos-soft: #eef7f3;
+  --neg: #b65454;
+  --neg-soft: #fbf0ef;
+  --ring: #4265c9;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --bg: #171b20;
+    --sidebar: #1b2026;
+    --surface: #232930;
+    --surface-2: #2d343d;
+    --field: #1d2229;
+    --line: #363e48;
+    --line-strong: #4b5563;
+    --ink: #e6e9ee;
+    --ink-2: #b6bfca;
+    --ink-3: #a0a9b6;
+    --accent: #79b7ae;
+    --accent-ink: #132725;
+    --accent-soft: #253e3e;
+    --pos: #80bfa0;
+    --pos-soft: #263c34;
+    --neg: #d99796;
+    --neg-soft: #402f32;
+    --ring: #79b7ae;
   }
 }
 
+@theme inline {
+  --color-bg: var(--bg);
+  --color-sidebar: var(--sidebar);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-field: var(--field);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-pos: var(--pos);
+  --color-pos-soft: var(--pos-soft);
+  --color-neg: var(--neg);
+  --color-neg-soft: var(--neg-soft);
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-inter), system-ui, sans-serif;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
 }

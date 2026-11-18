@@ -13,12 +13,12 @@ export function TagBadges({
       {tags.map((t) => (
         <span
           key={`${t.kind}:${t.name}`}
-          className={`rounded-full px-2.5 py-0.5 text-xs ${
-            t.kind === "setup"
-              ? "bg-blue-500/15 text-blue-600 dark:text-blue-400"
-              : "bg-amber-500/15 text-amber-600 dark:text-amber-400"
+          title={t.kind === "setup" ? "Setup" : "Mistake"}
+          className={`rounded-[4px] px-2.5 py-1 text-[11px] font-medium ${
+            t.kind === "setup" ? "bg-accent-soft text-accent" : "bg-neg-soft text-neg"
           }`}
         >
+          {t.kind === "mistake" && <span className="sr-only">Mistake: </span>}
           {t.name}
         </span>
       ))}

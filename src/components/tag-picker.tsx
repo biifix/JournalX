@@ -1,6 +1,5 @@
+import { fieldClass } from "@/components/ui";
 import type { Tag } from "@/lib/types";
-
-const input = "w-full rounded border border-neutral-400 bg-transparent px-3 py-2 text-sm";
 
 function Group({
   title,
@@ -16,13 +15,13 @@ function Group({
   const mine = tags.filter((t) => t.kind === kind);
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="mb-1 text-sm font-medium">{title}</legend>
+      <legend className="mb-1 text-[13px] font-medium text-ink-2">{title}</legend>
       {mine.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {mine.map((t) => (
             <label
               key={t.id}
-              className="flex cursor-pointer items-center gap-1.5 rounded-full border border-neutral-400 px-3 py-1 text-sm has-[:checked]:bg-neutral-900 has-[:checked]:text-white dark:has-[:checked]:bg-white dark:has-[:checked]:text-black"
+              className="flex cursor-pointer items-center gap-1.5 rounded-[5px] border border-line bg-field px-3 py-1.5 text-[12px] text-ink-2 has-[:checked]:border-accent has-[:checked]:bg-accent-soft has-[:checked]:font-medium has-[:checked]:text-accent has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent"
             >
               <input
                 type="checkbox"
@@ -36,11 +35,7 @@ function Group({
           ))}
         </div>
       )}
-      <input
-        name={`new_${kind}`}
-        placeholder={`New ${kind}s, comma-separated`}
-        className={input}
-      />
+      <input name={`new_${kind}`} placeholder={`New ${kind}s, comma-separated`} className={fieldClass} />
     </fieldset>
   );
 }
