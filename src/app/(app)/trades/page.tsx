@@ -3,7 +3,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { formatDateTime, formatMoney, formatR, pnlClass } from "@/lib/format";
 import { TagBadges } from "@/components/tag-badges";
-import { Card, PageHeader, SideBadge, buttonPrimary } from "@/components/ui";
+import { Card, PageHeader, SideBadge, buttonPrimary, buttonSecondary } from "@/components/ui";
 import type { Tag, TradeSummary } from "@/lib/types";
 
 export const metadata = { title: "Trades · JournalX" };
@@ -105,9 +105,14 @@ export default function TradesPage() {
         title="Trades"
         subtitle="Every trade you have logged, newest first."
         actions={
-          <Link href="/trades/new" className={buttonPrimary}>
-            + Add Trade
-          </Link>
+          <>
+            <Link href="/trades/import" className={buttonSecondary}>
+              Import CSV
+            </Link>
+            <Link href="/trades/new" className={buttonPrimary}>
+              + Add Trade
+            </Link>
+          </>
         }
       />
       <Suspense fallback={<p className="text-ink-3">Loading…</p>}>

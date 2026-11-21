@@ -14,6 +14,10 @@ Schema lives in `supabase/migrations/20261118000000_init_schema.sql`.
 | `daily_notes` | One note (and optional mood) per user per date. |
 | `trade_summary` (view) | Derived per-trade P&L, fees, R-multiple. `security_invoker`, so RLS applies. |
 
+## Broker import
+
+`executions.source` and `executions.external_id` record where an imported fill came from (for example `tradovate` and the broker's Fill ID). A unique index on `(user_id, source, external_id)` stops the same fill being imported twice. The `import_trades(p_trades jsonb)` RPC inserts many trades with their fills in one transaction. Fills are grouped into trades in app code (`src/lib/import/group-fills.ts`): a trade runs from flat to flat per account and contract, and a fill that flips the position is split in two (`<id>#1`, `<id>#2`). Sample export: `samples/tradovate-fills.csv`.
+
 ## P&L formulas (average-price method)
 
 - `point_value = tick_value / tick_size`
