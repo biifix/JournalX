@@ -3,11 +3,10 @@ import Link from "next/link";
 import { BarBreakdown, type BreakdownRow } from "@/components/charts/bar-breakdown";
 import { DailyCalendar } from "@/components/charts/daily-calendar";
 import { EquityCurve } from "@/components/charts/equity-curve";
+import { RangePicker } from "@/components/range-picker";
 import { Card, PageHeader, SideBadge, buttonPrimary } from "@/components/ui";
 import { formatDateTime, formatMoney, formatPct, formatR, pnlClass } from "@/lib/format";
 import {
-  RANGES,
-  RANGE_LABELS,
   WEEKDAYS,
   computeStats,
   dailyPnl,
@@ -15,11 +14,9 @@ import {
   exchangeDay,
   exchangeWeekday,
   groupStats,
-  parseRange,
-  rangeStart,
+  resolveRange,
   type ClosedTrade,
   type Group,
-  type RangePreset,
 } from "@/lib/stats";
 import { createClient } from "@/lib/supabase/server";
 import type { Tag } from "@/lib/types";
@@ -112,36 +109,20 @@ function BreakdownCard({
   );
 }
 
-function RangeFilter({ current }: { current: RangePreset }) {
-  return (
-    <nav aria-label="Date range" className="flex flex-wrap gap-1 rounded-[7px] border border-line bg-surface p-1">
-      {RANGES.map((r) => (
-        <Link
-          key={r}
-          href={r === "all" ? "/" : `/?range=${r}`}
-          aria-current={r === current ? "true" : undefined}
-          className={`rounded-[5px] px-3 py-1.5 text-[13px] ${
-            r === current ? "bg-accent-soft font-medium text-accent" : "text-ink-2 hover:bg-surface-2"
-          }`}
-        >
-          {RANGE_LABELS[r]}
-        </Link>
-      ))}
-    </nav>
-  );
-}
-
 const addTrade = (
   <Link href="/trades/new" className={buttonPrimary}>
     + Add Trade
   </Link>
 );
 
-async function Dashboard({ searchParams }: { searchParams: Promise<{ range?: string | string[] }> }) {
-  const range = parseRange((await searchParams).range);
+type SearchParams = Promise<{ from?: string | string[]; to?: string | string[] }>;
+
+async function Dashboard({ searchParams }: { searchParams: SearchParams }) {
+  const params = await searchParams;
   const supabase = await createClient(); // dynamic: awaits connection() before any Date use
   const now = new Date();
-  const start = rangeStart(range, now);
+  const range = resolveRange(params);
+  const today = exchangeDay(now.toISOString());
 
   let query = supabase
     .from("trade_summary")
@@ -149,7 +130,8 @@ async function Dashboard({ searchParams }: { searchParams: Promise<{ range?: str
     .eq("is_closed", true)
     .order("closed_at", { ascending: false })
     .limit(ROW_LIMIT);
-  if (start) query = query.gte("closed_at", start.toISOString());
+  if (range.start) query = query.gte("closed_at", range.start.toISOString());
+  if (range.end) query = query.lt("closed_at", range.end.toISOString());
 
   const [{ data, error }, { data: links }, { count: openCount }] = await Promise.all([
     query,
@@ -196,7 +178,7 @@ async function Dashboard({ searchParams }: { searchParams: Promise<{ range?: str
         subtitle="Your edge starts with an honest review."
         actions={
           <>
-            <RangeFilter current={range} />
+            <RangePicker from={range.from} to={range.to} today={today} />
             {addTrade}
           </>
         }
@@ -205,7 +187,7 @@ async function Dashboard({ searchParams }: { searchParams: Promise<{ range?: str
       {stats.count === 0 ? (
         <Card>
           <p className="text-ink-2">
-            No closed trades {range === "all" ? "yet" : "in this range"}.{" "}
+            No closed trades {!range.from && !range.to ? "yet" : "in this range"}.{" "}
             <Link href="/trades/new" className="font-medium text-accent underline">
               Log a trade
             </Link>
@@ -360,7 +342,7 @@ async function Dashboard({ searchParams }: { searchParams: Promise<{ range?: str
   );
 }
 
-export default function Home({ searchParams }: { searchParams: Promise<{ range?: string | string[] }> }) {
+export default function Home({ searchParams }: { searchParams: SearchParams }) {
   return (
     <Suspense fallback={<p className="text-ink-3">Loading…</p>}>
       <Dashboard searchParams={searchParams} />

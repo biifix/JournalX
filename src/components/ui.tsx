@@ -75,7 +75,7 @@ export const buttonPrimary =
 export const buttonSecondary =
   "inline-flex items-center justify-center gap-2 rounded-[7px] border border-line bg-surface px-4 py-2.5 text-[13px] font-medium text-ink hover:bg-surface-2 disabled:opacity-50";
 export const fieldClass =
-  "w-full rounded-[6px] border border-line bg-field px-3 py-2.5 text-[14px] text-ink placeholder:text-ink-3";
+  "w-full rounded-[6px] border border-line bg-field px-3 py-2.5 text-[14px] text-ink placeholder:text-ink-3 [&[type=number]]:[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none";
 
 export function SideBadge({ direction }: { direction: "long" | "short" }) {
   return (

@@ -108,6 +108,8 @@ export function exchangeDay(iso: string): string {
 export interface DayPnl {
   net: number;
   count: number;
+  /** Trades with a net gain, so the day's win rate is wins / count. */
+  wins: number;
 }
 
 /** Net P&L per exchange-time day, by the day each trade closed. */
@@ -115,9 +117,10 @@ export function dailyPnl(trades: ClosedTrade[]): Record<string, DayPnl> {
   const out: Record<string, DayPnl> = {};
   for (const t of trades) {
     const day = exchangeDay(t.closedAt);
-    const d = (out[day] ??= { net: 0, count: 0 });
+    const d = (out[day] ??= { net: 0, count: 0, wins: 0 });
     d.net += t.netPnl;
     d.count += 1;
+    if (t.netPnl > 0) d.wins += 1;
   }
   return out;
 }
@@ -154,22 +157,6 @@ export function exchangeWeekday(iso: string): (typeof WEEKDAYS)[number] {
 // Date ranges (trading days in exchange time)
 // ---------------------------------------------------------------------------
 
-export const RANGES = ["today", "7d", "30d", "90d", "all"] as const;
-export type RangePreset = (typeof RANGES)[number];
-
-export const RANGE_LABELS: Record<RangePreset, string> = {
-  today: "Today",
-  "7d": "Last 7 days",
-  "30d": "Last 30 days",
-  "90d": "Last 90 days",
-  all: "All time",
-};
-
-export function parseRange(v: string | string[] | undefined): RangePreset {
-  const s = Array.isArray(v) ? v[0] : v;
-  return (RANGES as readonly string[]).includes(s ?? "") ? (s as RangePreset) : "all";
-}
-
 function tzOffsetMs(at: Date, tz: string): number {
   const p = Object.fromEntries(
     new Intl.DateTimeFormat("en-US", {
@@ -196,23 +183,40 @@ function exchangeMidnight(year: number, month: number, day: number): Date {
   return new Date(guess - tzOffsetMs(new Date(first), EXCHANGE_TZ));
 }
 
-/** Start of the range (inclusive), or null for all time. */
-export function rangeStart(preset: RangePreset, now: Date): Date | null {
-  if (preset === "all") return null;
-  const daysBack = { today: 0, "7d": 6, "30d": 29, "90d": 89 }[preset];
-  const p = Object.fromEntries(
-    new Intl.DateTimeFormat("en-US", {
-      timeZone: EXCHANGE_TZ,
-      year: "numeric",
-      month: "numeric",
-      day: "numeric",
-    })
-      .formatToParts(now)
-      .map((x) => [x.type, Number(x.value)]),
-  );
-  // Date.UTC normalizes out-of-range days, so subtracting days across month ends works.
-  const d = new Date(Date.UTC(p.year, p.month - 1, p.day - daysBack));
-  return exchangeMidnight(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
+type Param = string | string[] | undefined;
+const first = (v: Param) => (Array.isArray(v) ? v[0] : v);
+
+/** A real calendar day written YYYY-MM-DD, or null. */
+export function parseDay(v: Param): string | null {
+  const s = first(v)?.trim() ?? "";
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (!m) return null;
+  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  return d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3] ? s : null;
+}
+
+/** The dashboard's date window. `start` is inclusive and `end` exclusive; null means unbounded on that side. */
+export interface RangeWindow {
+  start: Date | null;
+  end: Date | null;
+  /** The chosen days (exchange time, both inclusive), or null when that side is open. No range at all means all time. */
+  from: string | null;
+  to: string | null;
+}
+
+/**
+ * Resolve the URL params `from` and `to` (YYYY-MM-DD, exchange time, both days inclusive) into a window.
+ * Either may be left out. Invalid dates are ignored, and a reversed pair is swapped.
+ */
+export function resolveRange(params: { from?: Param; to?: Param }): RangeWindow {
+  let from = parseDay(params.from);
+  let to = parseDay(params.to);
+  if (from && to && from > to) [from, to] = [to, from];
+  const at = (day: string, plus: number) => {
+    const [y, m, d] = day.split("-").map(Number);
+    return exchangeMidnight(y, m, d + plus);
+  };
+  return { start: from ? at(from, 0) : null, end: to ? at(to, 1) : null, from, to };
 }
 
 // ---------------------------------------------------------------------------

@@ -7,8 +7,8 @@ import {
   exchangeWeekday,
   groupStats,
   niceTicks,
-  parseRange,
-  rangeStart,
+  parseDay,
+  resolveRange,
   type ClosedTrade,
 } from "./stats";
 
@@ -81,8 +81,19 @@ describe("dailyPnl", () => {
       trade({ id: "y", netPnl: -40, closedAt: "2026-11-17T16:00:00Z" }),
       trade({ id: "z", netPnl: 5, closedAt: "2026-11-18T16:00:00Z" }),
     ]);
-    expect(days["2026-11-17"]).toEqual({ net: 60, count: 2 });
-    expect(days["2026-11-18"]).toEqual({ net: 5, count: 1 });
+    expect(days["2026-11-17"]).toEqual({ net: 60, count: 2, wins: 1 });
+    expect(days["2026-11-18"]).toEqual({ net: 5, count: 1, wins: 1 });
+  });
+});
+
+describe("dailyPnl wins", () => {
+  it("counts only trades with a net gain, not breakeven or losses", () => {
+    const days = dailyPnl([
+      trade({ id: "a", netPnl: 50 }),
+      trade({ id: "b", netPnl: 0 }),
+      trade({ id: "c", netPnl: -20 }),
+    ]);
+    expect(days["2026-11-17"]).toEqual({ net: 30, count: 3, wins: 1 });
   });
 });
 
@@ -104,28 +115,6 @@ describe("exchangeWeekday", () => {
   });
 });
 
-describe("rangeStart", () => {
-  it("returns null for all time and defaults bad input", () => {
-    expect(rangeStart("all", new Date())).toBeNull();
-    expect(parseRange("nope")).toBe("all");
-    expect(parseRange(["30d"])).toBe("30d");
-  });
-  it("today starts at exchange midnight (CST, UTC-6)", () => {
-    expect(rangeStart("today", new Date("2026-11-18T15:30:00Z"))?.toISOString()).toBe("2026-11-18T06:00:00.000Z");
-  });
-  it("uses the exchange date, not the UTC date", () => {
-    // 03:00Z on the 18th is still the 17th in Chicago.
-    expect(rangeStart("today", new Date("2026-11-18T03:00:00Z"))?.toISOString()).toBe("2026-11-17T06:00:00.000Z");
-  });
-  it("handles the DST change (CDT -> CST on 2026-11-01)", () => {
-    // 7d window from Nov 3 starts Oct 28 00:00 CDT (UTC-5).
-    expect(rangeStart("7d", new Date("2026-11-03T15:00:00Z"))?.toISOString()).toBe("2026-10-28T05:00:00.000Z");
-  });
-  it("crosses month boundaries", () => {
-    expect(rangeStart("30d", new Date("2026-11-18T15:00:00Z"))?.toISOString()).toBe("2026-10-20T05:00:00.000Z");
-  });
-});
-
 describe("niceTicks", () => {
   it("includes zero and covers the range", () => {
     const t = niceTicks(-60, 995);
@@ -135,5 +124,52 @@ describe("niceTicks", () => {
   });
   it("copes with a flat zero range", () => {
     expect(niceTicks(0, 0).length).toBeGreaterThan(1);
+  });
+});
+
+describe("resolveRange", () => {
+  it("is unbounded when no dates are given", () => {
+    expect(resolveRange({})).toEqual({ start: null, end: null, from: null, to: null });
+    expect(resolveRange({ from: "", to: "" }).start).toBeNull();
+  });
+
+  it("includes both days, in Chicago time", () => {
+    const w = resolveRange({ from: "2026-11-18", to: "2026-11-18" });
+    expect(w.start?.toISOString()).toBe("2026-11-18T06:00:00.000Z");
+    expect(w.end?.toISOString()).toBe("2026-11-19T06:00:00.000Z");
+  });
+
+  it("handles the daylight-saving change on 2026-11-01", () => {
+    const w = resolveRange({ from: "2026-11-01", to: "2026-11-01" });
+    expect(w.start?.toISOString()).toBe("2026-11-01T05:00:00.000Z"); // midnight CDT
+    expect(w.end?.toISOString()).toBe("2026-11-02T06:00:00.000Z"); // midnight CST
+  });
+
+  it("allows an open-ended range", () => {
+    const w = resolveRange({ from: "2026-10-01" });
+    expect(w).toMatchObject({ from: "2026-10-01", to: null, end: null });
+    expect(w.start?.toISOString()).toBe("2026-10-01T05:00:00.000Z");
+    expect(resolveRange({ to: "2026-10-01" }).start).toBeNull();
+  });
+
+  it("swaps a reversed range and ignores invalid dates", () => {
+    expect(resolveRange({ from: "2026-11-20", to: "2026-11-10" })).toMatchObject({
+      from: "2026-11-10",
+      to: "2026-11-20",
+    });
+    expect(resolveRange({ from: "2026-02-30", to: "nope" })).toMatchObject({ from: null, to: null });
+  });
+
+  it("crosses month and year boundaries", () => {
+    expect(resolveRange({ from: "2026-12-31", to: "2026-12-31" }).end?.toISOString()).toBe("2027-01-01T06:00:00.000Z");
+  });
+});
+
+describe("parseDay", () => {
+  it("accepts real days only", () => {
+    expect(parseDay("2026-02-28")).toBe("2026-02-28");
+    expect(parseDay("2026-02-29")).toBeNull();
+    expect(parseDay("26-11-01")).toBeNull();
+    expect(parseDay(["2026-11-01"])).toBe("2026-11-01");
   });
 });

@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useActionState, useRef, useState } from "react";
+import { DateTimePicker } from "@/components/datetime-picker";
+import { NumberStepper } from "@/components/number-stepper";
 import { RatingInput } from "@/components/rating-input";
 import { TagPicker } from "@/components/tag-picker";
 import { Card, buttonPrimary, buttonSecondary, fieldClass } from "@/components/ui";
@@ -111,18 +113,23 @@ export function TradeForm({
                 ))}
               </select>
             </label>
-            <label className={label}>
-              Contracts *
-              <input name="qty" type="number" min={1} step={1} required className={fieldClass} />
+            {/* A div, not a label: a label around the − / + buttons would press one when its text is clicked. */}
+            <div className={label}>
+              <label htmlFor="qty">Contracts *</label>
+              <NumberStepper id="qty" name="qty" min={1} required />
               <span className={hint}>Whole contracts · must be greater than 0</span>
-            </label>
+            </div>
             <fieldset className={label}>
               <legend className="mb-1.5">Direction *</legend>
               <div className="grid grid-cols-2 gap-1 rounded-[6px] border border-line bg-field p-1">
                 {(["long", "short"] as const).map((d) => (
                   <label
                     key={d}
-                    className="cursor-pointer rounded-[5px] py-2 text-center text-[13px] capitalize text-ink-2 has-[:checked]:bg-accent-soft has-[:checked]:font-semibold has-[:checked]:text-accent has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent"
+                    className={`cursor-pointer rounded-[5px] py-2 text-center text-[13px] capitalize text-ink-2 hover:bg-surface-2 has-[:checked]:font-semibold has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${
+                      d === "long"
+                        ? "has-[:checked]:bg-pos-soft has-[:checked]:text-pos"
+                        : "has-[:checked]:bg-neg-soft has-[:checked]:text-neg"
+                    }`}
                   >
                     <input type="radio" name="direction" value={d} defaultChecked={d === "long"} className="sr-only" />
                     {d}
@@ -144,16 +151,16 @@ export function TradeForm({
               Exit price
               <input name="exit_price" type="number" step="any" className={fieldClass} />
             </label>
-            <label className={label}>
-              Entry time *
-              <input name="entry_time" type="datetime-local" required className={fieldClass} />
+            <div className={label}>
+              <span id="entry-time-label">Entry time *</span>
+              <DateTimePicker name="entry_time" labelId="entry-time-label" required />
               <span className={hint}>Entered in your local time; shown in Chicago time (CT).</span>
-            </label>
-            <label className={label}>
-              Exit time
-              <input name="exit_time" type="datetime-local" className={fieldClass} />
+            </div>
+            <div className={label}>
+              <span id="exit-time-label">Exit time</span>
+              <DateTimePicker name="exit_time" labelId="exit-time-label" />
               <span className={hint}>Required when an exit price is set.</span>
-            </label>
+            </div>
           </div>
         </Card>
 
