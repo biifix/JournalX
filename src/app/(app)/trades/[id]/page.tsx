@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { formatDateTime, formatMoney, formatR, pnlClass } from "@/lib/format";
+import { formatDateTime, formatMoney, formatPrice, formatR, pnlClass } from "@/lib/format";
 import { TagBadges } from "@/components/tag-badges";
 import { Card, PageHeader, SideBadge } from "@/components/ui";
 import type { Execution, Tag, TradeSummary } from "@/lib/types";
@@ -117,7 +117,7 @@ async function TradeDetail({ params }: { params: Promise<{ id: string }> }) {
                         {f.side} to {f.side === entrySide ? "open" : "close"}
                       </td>
                       <td className="text-right tabular-nums">{f.qty}</td>
-                      <td className="text-right tabular-nums">{f.price}</td>
+                      <td className="text-right tabular-nums">{formatPrice(f.price)}</td>
                       <td className="px-5 text-right tabular-nums">${Number(f.fee).toFixed(2)}</td>
                     </tr>
                   ))}
@@ -141,9 +141,9 @@ async function TradeDetail({ params }: { params: Promise<{ id: string }> }) {
           <Card title="Trade facts">
             <dl className="divide-y divide-line">
               <Fact label="Position" value={`${trade.entry_qty} contracts · ${trade.direction === "long" ? "Long" : "Short"}`} />
-              <Fact label="Average entry" value={trade.avg_entry ?? "—"} />
-              <Fact label="Average exit" value={trade.avg_exit ?? "—"} />
-              <Fact label="Initial stop" value={trade.planned_stop_price ?? "—"} />
+              <Fact label="Average entry" value={formatPrice(trade.avg_entry)} />
+              <Fact label="Average exit" value={formatPrice(trade.avg_exit)} />
+              <Fact label="Initial stop" value={formatPrice(trade.planned_stop_price)} />
               <Fact label="Planned risk" value={trade.risk_amount == null ? "—" : `$${trade.risk_amount.toFixed(2)}`} />
               <Fact label="Holding time" value={holdingTime(trade.opened_at, trade.closed_at)} />
               <Fact label="Gross P&L" value={formatMoney(trade.gross_pnl)} />

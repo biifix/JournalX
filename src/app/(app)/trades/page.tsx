@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { formatDateTime, formatMoney, formatR, pnlClass } from "@/lib/format";
+import { formatDateTime, formatMoney, formatPrice, formatR, pnlClass } from "@/lib/format";
 import { TagBadges } from "@/components/tag-badges";
 import { Card, PageHeader, SideBadge, buttonPrimary, buttonSecondary } from "@/components/ui";
 import type { Tag, TradeSummary } from "@/lib/types";
@@ -73,9 +73,9 @@ async function TradeTable() {
                   <SideBadge direction={t.direction} />
                 </td>
                 <td className="text-right tabular-nums">{t.entry_qty}</td>
-                <td className="text-right tabular-nums">{t.avg_entry ?? "—"}</td>
+                <td className="text-right tabular-nums">{formatPrice(t.avg_entry)}</td>
                 <td className="text-right tabular-nums">
-                  {t.is_closed ? t.avg_exit : <span className="text-ink-3">open</span>}
+                  {t.is_closed ? formatPrice(t.avg_exit) : <span className="text-ink-3">open</span>}
                 </td>
                 <td className="pl-6">
                   <TagBadges tags={tagsByTrade.get(t.id) ?? []} />

@@ -2,10 +2,12 @@
 
 /*
  * Design tokens from the Figma designs (light and dark trading journal).
- * Light is the default; dark follows the system preference.
+ * The theme is the user's choice (Light / Dark / System, set in the sidebar and stored in localStorage as
+ * `data-theme` on <html>). With no choice, it follows the system preference.
  * Gain/loss colors are never the only signal: values carry a +/− sign and labels.
  */
 :root {
+  color-scheme: light;
   --bg: #f6f7f9;
   --sidebar: #f6f7f9;
   --surface: #ffffff;
@@ -26,8 +28,10 @@
   --ring: #4265c9;
 }
 
+/* Dark tokens, listed twice: once for "System" when the OS is dark, once for an explicit "Dark" choice. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
     --bg: #171b20;
     --sidebar: #1b2026;
     --surface: #232930;
@@ -47,6 +51,28 @@
     --neg-soft: #402f32;
     --ring: #79b7ae;
   }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #171b20;
+  --sidebar: #1b2026;
+  --surface: #232930;
+  --surface-2: #2d343d;
+  --field: #1d2229;
+  --line: #363e48;
+  --line-strong: #4b5563;
+  --ink: #e6e9ee;
+  --ink-2: #b6bfca;
+  --ink-3: #a0a9b6;
+  --accent: #79b7ae;
+  --accent-ink: #132725;
+  --accent-soft: #253e3e;
+  --pos: #80bfa0;
+  --pos-soft: #263c34;
+  --neg: #d99796;
+  --neg-soft: #402f32;
+  --ring: #79b7ae;
 }
 
 @theme inline {

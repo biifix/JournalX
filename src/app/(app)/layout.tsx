@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { SidebarNav } from "@/components/sidebar-nav";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "../login/actions";
 
@@ -34,6 +35,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             </p>
             <p className="mt-2">Review your process, not just your P&amp;L.</p>
           </div>
+          <ThemeToggle />
           <div className="flex items-center justify-between gap-2 border-t border-line pt-4">
             <div className="min-w-0 text-[12px]">
               <p className="truncate font-medium text-ink">
@@ -54,7 +56,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Mobile top bar: the sidebar is hidden below md */}
-        <header className="flex items-center justify-between border-b border-line bg-sidebar px-4 py-3 md:hidden">
+        <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line bg-sidebar px-4 py-3 md:hidden">
           <Link href="/" className="font-semibold">
             JournalX
           </Link>
@@ -62,6 +64,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             <Link href="/">Dashboard</Link>
             <Link href="/trades">Trades</Link>
           </nav>
+          <ThemeToggle className="w-full max-w-[160px]" />
         </header>
         <main className="mx-auto w-full max-w-[1240px] flex-1 px-4 py-6 md:px-8 md:py-7">{children}</main>
       </div>

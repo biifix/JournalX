@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { Card, SideBadge, buttonPrimary, buttonSecondary, fieldClass } from "@/components/ui";
-import { formatDateTime, formatMoney, pnlClass } from "@/lib/format";
+import { formatDateTime, formatMoney, formatPrice, pnlClass } from "@/lib/format";
 import type { PlanStatus, PlanTrade } from "@/lib/import/plan";
 import { commitImport, previewImport } from "./actions";
 
@@ -14,7 +14,6 @@ const STATUS: Record<PlanStatus, { label: string; cls: string }> = {
   unknown_instrument: { label: "Unknown instrument", cls: "bg-neg-soft text-neg" },
 };
 
-const num = (n: number | null) => (n == null ? "—" : n.toLocaleString("en-US", { maximumFractionDigits: 4 }));
 
 export function ImportForm() {
   const [text, setText] = useState<string | null>(null);
@@ -146,8 +145,8 @@ export function ImportForm() {
                       <SideBadge direction={t.direction} />
                     </td>
                     <td className="text-right tabular-nums">{t.entryQty}</td>
-                    <td className="text-right tabular-nums">{num(t.avgEntry)}</td>
-                    <td className="text-right tabular-nums">{num(t.avgExit)}</td>
+                    <td className="text-right tabular-nums">{formatPrice(t.avgEntry)}</td>
+                    <td className="text-right tabular-nums">{formatPrice(t.avgExit)}</td>
                     <td className="text-right tabular-nums">${t.fees.toFixed(2)}</td>
                     <td className={`px-5 text-right font-medium tabular-nums ${t.status === "new" ? pnlClass(t.netPnl) : ""}`}>
                       {formatMoney(t.netPnl)}

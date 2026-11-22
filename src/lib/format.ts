@@ -8,6 +8,15 @@ export function formatMoney(n: number | null | undefined): string {
   return n == null ? "—" : usd.format(n);
 }
 
+/** A price to two decimals with thousands separators ("27,031.88"). Averages can have long tails; two is plenty. */
+export function formatPrice(n: number | string | null | undefined): string {
+  if (n == null || n === "") return "—";
+  const v = Number(n);
+  return Number.isFinite(v)
+    ? v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    : "—";
+}
+
 export function formatR(n: number | null | undefined): string {
   return n == null ? "—" : `${n > 0 ? "+" : ""}${n.toFixed(2)}R`;
 }
