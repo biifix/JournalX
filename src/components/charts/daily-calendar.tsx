@@ -270,7 +270,10 @@ function DayDialog({
           ))}
         </ul>
         <p className="border-t border-line px-5 py-3 text-[11px] text-ink-3">
-          Net of fees · Chicago time · Opens the trade review
+          <Link href={`/daily/${day}`} className="font-medium text-accent">
+            Daily bias for this day →
+          </Link>
+          <span className="mt-1 block">Net of fees · Chicago time · Trades open the trade review</span>
         </p>
       </div>
     </dialog>

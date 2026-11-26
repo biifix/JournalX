@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { formatDateTime, formatMoney, formatPrice, formatR, pnlClass } from "@/lib/format";
+import type { ImageKind, TradeImage } from "@/components/trade-image-uploader";
 import { TagBadges } from "@/components/tag-badges";
 import { Card, PageHeader, SideBadge } from "@/components/ui";
 import type { Execution, Tag, TradeSummary } from "@/lib/types";
@@ -34,7 +35,7 @@ async function TradeDetail({ params }: { params: Promise<{ id: string }> }) {
   if (!UUID.test(id)) notFound();
 
   const supabase = await createClient();
-  const [{ data: trade }, { data: fills }, { data: allTags }, { data: links }] = await Promise.all([
+  const [{ data: trade }, { data: fills }, { data: allTags }, { data: links }, { data: review }, { data: imageRows }, { data: auth }] = await Promise.all([
     supabase.from("trade_summary").select("*").eq("id", id).maybeSingle<TradeSummary>(),
     supabase
       .from("executions")
@@ -44,8 +45,24 @@ async function TradeDetail({ params }: { params: Promise<{ id: string }> }) {
       .returns<Execution[]>(),
     supabase.from("tags").select("id, kind, name").order("name").returns<Tag[]>(),
     supabase.from("trade_tags").select("tag_id").eq("trade_id", id),
+    supabase.from("trades").select("pros, cons").eq("id", id).maybeSingle(),
+    supabase.from("trade_images").select("id, kind, path").eq("trade_id", id).order("created_at"),
+    supabase.auth.getUser(),
   ]);
   if (!trade) notFound();
+  // The bucket is private, so each image is shown through a short-lived signed URL.
+  const signed = imageRows?.length
+    ? await supabase.storage.from("trade-images").createSignedUrls(
+        imageRows.map((r) => r.path as string),
+        3600,
+      )
+    : { data: [] };
+  const urlByPath = new Map((signed.data ?? []).map((s) => [s.path, s.signedUrl]));
+  const images: { pro: TradeImage[]; con: TradeImage[]; chart: TradeImage[] } = { pro: [], con: [], chart: [] };
+  for (const r of imageRows ?? []) {
+    const url = urlByPath.get(r.path as string);
+    if (url) images[r.kind as ImageKind].push({ id: r.id as string, path: r.path as string, url });
+  }
   const tags = allTags ?? [];
   const selectedTagIds = (links ?? []).map((l) => l.tag_id as string);
   const applied = tags.filter((t) => selectedTagIds.includes(t.id));
@@ -131,6 +148,10 @@ async function TradeDetail({ params }: { params: Promise<{ id: string }> }) {
               id={trade.id}
               rating={trade.rating}
               notes={trade.notes}
+              pros={review?.pros ?? null}
+              cons={review?.cons ?? null}
+              userId={auth.user?.id ?? ""}
+              images={images}
               tags={tags}
               selectedTagIds={selectedTagIds}
             />

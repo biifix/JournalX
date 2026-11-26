@@ -63,6 +63,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <nav className="flex items-center gap-4 text-sm">
             <Link href="/">Dashboard</Link>
             <Link href="/trades">Trades</Link>
+            <Link href="/daily">Daily bias</Link>
           </nav>
           <ThemeToggle className="w-full max-w-[160px]" />
         </header>

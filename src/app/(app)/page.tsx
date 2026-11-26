@@ -3,6 +3,7 @@ import Link from "next/link";
 import { BarBreakdown, type BreakdownRow } from "@/components/charts/bar-breakdown";
 import { DailyCalendar } from "@/components/charts/daily-calendar";
 import { EquityCurve } from "@/components/charts/equity-curve";
+import { TodayBias } from "@/components/today-bias";
 import { RangePicker } from "@/components/range-picker";
 import { Card, PageHeader, SideBadge, buttonPrimary } from "@/components/ui";
 import { formatDateTime, formatMoney, formatPct, formatR, pnlClass } from "@/lib/format";
@@ -194,6 +195,12 @@ async function Dashboard({ searchParams }: { searchParams: SearchParams }) {
           </>
         }
       />
+
+      <div className="mb-6">
+        <Suspense fallback={null}>
+          <TodayBias />
+        </Suspense>
+      </div>
 
       {stats.count === 0 ? (
         <Card>
