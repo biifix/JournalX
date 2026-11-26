@@ -26,12 +26,11 @@ export function parseTagNames(raw: string | null | undefined): TagNamesResult {
 
 export type TagNameResult = { ok: true; name: string } | { ok: false; error: string };
 
-/** One tag name for renaming: trimmed, inner spaces collapsed, 1 to 40 characters, no commas. */
+export const TAG_NAME_RULE = "Use 1–40 characters with no commas.";
+
+/** One tag name for adding or renaming: trimmed, inner spaces collapsed, 1 to 40 characters, no commas. */
 export function parseTagName(raw: string | null | undefined): TagNameResult {
   const name = (raw ?? "").trim().replace(/\s+/g, " ");
-  if (!name) return { ok: false, error: "A tag needs a name." };
-  if (name.includes(",")) return { ok: false, error: "A tag name can't contain a comma." };
-  if (name.length > MAX_TAG_LENGTH)
-    return { ok: false, error: `Tag names can be at most ${MAX_TAG_LENGTH} characters.` };
+  if (!name || name.includes(",") || name.length > MAX_TAG_LENGTH) return { ok: false, error: TAG_NAME_RULE };
   return { ok: true, name };
 }
