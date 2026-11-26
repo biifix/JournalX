@@ -24,3 +24,17 @@ describe("parseTagNames", () => {
     expect(parseTagNames(Array.from({ length: 11 }, (_, i) => `t${i}`).join(",")).ok).toBe(false);
   });
 });
+
+import { parseTagName } from "./tag-input";
+
+describe("parseTagName", () => {
+  it("trims and collapses spaces", () => {
+    expect(parseTagName("  late   entry ")).toEqual({ ok: true, name: "late entry" });
+  });
+  it("rejects empty, comma and too-long names", () => {
+    expect(parseTagName("   ").ok).toBe(false);
+    expect(parseTagName("a, b").ok).toBe(false);
+    expect(parseTagName("x".repeat(41)).ok).toBe(false);
+    expect(parseTagName("x".repeat(40)).ok).toBe(true);
+  });
+});
