@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { formatDateTime, formatMoney, formatPrice, formatR, pnlClass } from "@/lib/format";
 import type { ImageKind, TradeImage } from "@/components/trade-image-uploader";
+import { cleanEmotions } from "@/lib/emotions";
 import { TagBadges } from "@/components/tag-badges";
 import { Card, PageHeader, SideBadge } from "@/components/ui";
 import type { Execution, Tag, TradeSummary } from "@/lib/types";
@@ -45,7 +46,7 @@ async function TradeDetail({ params }: { params: Promise<{ id: string }> }) {
       .returns<Execution[]>(),
     supabase.from("tags").select("id, kind, name").order("name").returns<Tag[]>(),
     supabase.from("trade_tags").select("tag_id").eq("trade_id", id),
-    supabase.from("trades").select("pros, cons").eq("id", id).maybeSingle(),
+    supabase.from("trades").select("pros, cons, emotions, emotion_notes").eq("id", id).maybeSingle(),
     supabase.from("trade_images").select("id, kind, path").eq("trade_id", id).order("created_at"),
     supabase.auth.getUser(),
   ]);
@@ -150,6 +151,8 @@ async function TradeDetail({ params }: { params: Promise<{ id: string }> }) {
               notes={trade.notes}
               pros={review?.pros ?? null}
               cons={review?.cons ?? null}
+              emotions={cleanEmotions(review?.emotions ?? [])}
+              emotionNotes={review?.emotion_notes ?? null}
               userId={auth.user?.id ?? ""}
               images={images}
               tags={tags}

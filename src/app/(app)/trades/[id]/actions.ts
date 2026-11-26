@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { cleanEmotions } from "@/lib/emotions";
 import { resolveTagIds } from "@/lib/tags";
 
 export type EditState = { error?: string; saved?: boolean };
@@ -20,6 +21,9 @@ export async function updateTrade(
       return { error: "Rating must be 1 to 5." };
   }
   const notes = String(formData.get("notes") ?? "").trim() || null;
+  const emotions = cleanEmotions(formData.getAll("emotions"));
+  const emotionNotes = String(formData.get("emotion_notes") ?? "").trim() || null;
+  if ((emotionNotes?.length ?? 0) > 10000) return { error: "Emotion notes can be up to 10,000 characters." };
   const pros = String(formData.get("pros") ?? "").trim() || null;
   const cons = String(formData.get("cons") ?? "").trim() || null;
   if ((pros?.length ?? 0) > 10000 || (cons?.length ?? 0) > 10000)
@@ -32,7 +36,7 @@ export async function updateTrade(
 
   const { data, error } = await supabase
     .from("trades")
-    .update({ rating, notes, pros, cons })
+    .update({ rating, notes, pros, cons, emotions, emotion_notes: emotionNotes })
     .eq("id", id)
     .select("id");
   if (error) return { error: error.message };

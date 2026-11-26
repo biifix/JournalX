@@ -1,10 +1,12 @@
 "use client";
 
 import { useActionState } from "react";
+import { EmotionPicker } from "@/components/emotion-picker";
 import { RatingInput } from "@/components/rating-input";
 import { TagPicker } from "@/components/tag-picker";
 import { TradeImageUploader, type TradeImage } from "@/components/trade-image-uploader";
 import { buttonPrimary, fieldClass } from "@/components/ui";
+import type { EmotionId } from "@/lib/emotions";
 import type { Tag } from "@/lib/types";
 import { deleteTrade, updateTrade, type EditState } from "./actions";
 
@@ -14,6 +16,8 @@ export function EditForm({
   notes,
   pros,
   cons,
+  emotions,
+  emotionNotes,
   userId,
   images,
   tags,
@@ -24,6 +28,8 @@ export function EditForm({
   notes: string | null;
   pros: string | null;
   cons: string | null;
+  emotions: EmotionId[];
+  emotionNotes: string | null;
   userId: string;
   images: { pro: TradeImage[]; con: TradeImage[]; chart: TradeImage[] };
   tags: Tag[];
@@ -41,6 +47,20 @@ export function EditForm({
         Notes
         <textarea name="notes" rows={5} defaultValue={notes ?? ""} className={`${fieldClass} font-normal`} />
       </label>
+      <section aria-label="Emotions" className="flex flex-col gap-3">
+        <EmotionPicker selected={emotions} />
+        <label className="flex flex-col gap-1.5 text-[13px] font-medium text-ink-2">
+          Emotion notes
+          <textarea
+            name="emotion_notes"
+            rows={3}
+            maxLength={10000}
+            defaultValue={emotionNotes ?? ""}
+            placeholder="What triggered it? Did it change what you did?"
+            className={`${fieldClass} font-normal`}
+          />
+        </label>
+      </section>
       <div className="grid gap-5 md:grid-cols-2">
         <section aria-label="Pros" className="flex flex-col gap-2">
           <label className="flex flex-col gap-1.5 text-[13px] font-medium text-pos">
