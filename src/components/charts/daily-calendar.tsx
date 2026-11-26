@@ -1,8 +1,31 @@
 "use client";
 
-import { useState } from "react";
-import { formatMoney } from "@/lib/format";
+import Link from "next/link";
+import { useEffect, useId, useRef, useState } from "react";
+import { SideBadge } from "@/components/ui";
+import { formatClock, formatMoney, formatR, pnlClass } from "@/lib/format";
 import type { DayPnl } from "@/lib/stats";
+
+/** One closed trade as listed in a day's popup. */
+export interface DayTrade {
+  id: string;
+  symbol: string;
+  direction: "long" | "short";
+  closedAt: string;
+  netPnl: number;
+  rMultiple: number | null;
+}
+
+const longDay = (key: string) => {
+  const [y, m, d] = key.split("-").map(Number);
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone: "UTC",
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  }).format(new Date(Date.UTC(y, m - 1, d)));
+};
 
 const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -18,8 +41,18 @@ const compact = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : ""}$${Math.abs(M
  * trade count and win rate. Green = net gain, red = net loss, grey = no trades. Sign and amount are printed in
  * every colored cell, so color is never the only signal.
  */
-export function DailyCalendar({ days, initialMonth }: { days: Record<string, DayPnl>; initialMonth: string }) {
+export function DailyCalendar({
+  days,
+  trades: tradesByDay,
+  initialMonth,
+}: {
+  days: Record<string, DayPnl>;
+  /** The trades behind each day, for the popup. Days without an entry are not clickable. */
+  trades: Record<string, DayTrade[]>;
+  initialMonth: string;
+}) {
   const [ym, setYm] = useState(initialMonth); // "YYYY-MM"
+  const [openDay, setOpenDay] = useState<string | null>(null);
   const [year, month] = ym.split("-").map(Number);
 
   const step = (delta: number) => {
@@ -73,22 +106,40 @@ export function DailyCalendar({ days, initialMonth }: { days: Record<string, Day
                 week.count += d.count;
                 week.wins += d.wins;
               }
+              const inner = (
+                <>
+                  <span className="text-[10px] leading-none text-ink-3">{dayNum}</span>
+                  <span className="text-[13px] font-semibold leading-none tabular-nums">{d ? compact(d.net) : "—"}</span>
+                  <span className="whitespace-nowrap text-[10px] leading-none text-ink-2 tabular-nums">
+                    {d ? `${trades(d.count)} · ${pct(d.wins, d.count)}` : " "}
+                  </span>
+                </>
+              );
+              const cellBox = "flex h-full w-full flex-col justify-between rounded-[4px] px-2 py-1.5";
+              if (d && tradesByDay[key]?.length) {
+                return (
+                  <div key={c} role="gridcell" className="h-[64px]">
+                    <button
+                      type="button"
+                      onClick={() => setOpenDay(key)}
+                      aria-haspopup="dialog"
+                      title={`${key}: ${formatMoney(d.net)} · ${trades(d.count)} · ${pct(d.wins, d.count)} win rate. Click to list the trades.`}
+                      aria-label={`${longDay(key)}: ${formatMoney(d.net)}, ${trades(d.count)}. Show trades`}
+                      className={`${cellBox} cursor-pointer text-left transition hover:brightness-125 focus-visible:outline-accent ${toneOf(d.net)}`}
+                    >
+                      {inner}
+                    </button>
+                  </div>
+                );
+              }
               return (
                 <div
                   key={c}
                   role="gridcell"
-                  title={
-                    d
-                      ? `${key}: ${formatMoney(d.net)} · ${trades(d.count)} · ${pct(d.wins, d.count)} win rate`
-                      : `${key}: no trades`
-                  }
-                  className={`flex h-[64px] flex-col justify-between rounded-[4px] px-2 py-1.5 ${toneOf(d?.net ?? null)}`}
+                  title={d ? `${key}: ${formatMoney(d.net)} · ${trades(d.count)}` : `${key}: no trades`}
+                  className="h-[64px]"
                 >
-                  <span className="text-[10px] leading-none text-ink-3">{dayNum}</span>
-                  <span className="text-[13px] font-semibold leading-none tabular-nums">{d ? compact(d.net) : "—"}</span>
-                  <span className="whitespace-nowrap text-[10px] leading-none text-ink-2 tabular-nums">
-                    {d ? `${trades(d.count)} · ${pct(d.wins, d.count)}` : "\u00a0"}
-                  </span>
+                  <div className={`${cellBox} ${toneOf(d?.net ?? null)}`}>{inner}</div>
                 </div>
               );
             });
@@ -131,9 +182,97 @@ export function DailyCalendar({ days, initialMonth }: { days: Record<string, Day
             <span className="size-[7px] rounded-full bg-neg" aria-hidden />
             {negative} negative
           </span>
-          <span>Net of fees · win rate = winning trades ÷ trades closed</span>
+          <span>Net of fees · win rate = winning trades ÷ trades closed · click a day to see its trades</span>
         </span>
       </div>
+
+      {openDay && days[openDay] && tradesByDay[openDay] && (
+        <DayDialog day={openDay} stats={days[openDay]} list={tradesByDay[openDay]} onClose={() => setOpenDay(null)} />
+      )}
     </div>
+  );
+}
+
+/** Modal list of one day's trades. A native <dialog> gives focus trapping, Esc to close and focus return for free. */
+function DayDialog({
+  day,
+  stats,
+  list,
+  onClose,
+}: {
+  day: string;
+  stats: DayPnl;
+  list: DayTrade[];
+  onClose: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+
+  useEffect(() => {
+    const el = ref.current;
+    if (el && !el.open) el.showModal();
+  }, []);
+
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby={titleId}
+      onClose={onClose}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) ref.current?.close(); // a click on the backdrop
+      }}
+      className="m-auto max-h-[85vh] w-[min(92vw,480px)] overflow-hidden rounded-[10px] border border-line bg-surface p-0 text-ink shadow-xl backdrop:bg-black/60"
+    >
+      <div className="flex max-h-[85vh] flex-col">
+        <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
+          <div>
+            <h3 id={titleId} className="text-[15px] font-semibold">
+              {longDay(day)}
+            </h3>
+            <p className="mt-1 text-[12px] text-ink-2 tabular-nums">
+              <span className={`font-semibold ${pnlClass(stats.net)}`}>{formatMoney(stats.net)}</span> ·{" "}
+              {trades(stats.count)} · {pct(stats.wins, stats.count)} win rate
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => ref.current?.close()}
+            aria-label="Close"
+            className="-m-1 rounded p-1 text-[18px] leading-none text-ink-3 hover:bg-surface-2 hover:text-ink focus-visible:outline-accent"
+          >
+            ×
+          </button>
+        </div>
+
+        <ul className="overflow-y-auto">
+          {list.map((t) => (
+            <li key={t.id} className="border-t border-line first:border-t-0">
+              <Link
+                href={`/trades/${t.id}`}
+                className="flex items-center gap-3 px-5 py-3 hover:bg-surface-2 focus-visible:outline-accent"
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[14px] font-semibold">{t.symbol}</span>
+                    <SideBadge direction={t.direction} />
+                  </div>
+                  <div className="mt-1 text-[11px] text-ink-3">Closed {formatClock(t.closedAt)}</div>
+                </div>
+                <div className="text-right tabular-nums">
+                  <div className={`text-[14px] font-semibold ${pnlClass(t.netPnl)}`}>{formatMoney(t.netPnl)}</div>
+                  <div className="mt-1 text-[11px] text-ink-3">{formatR(t.rMultiple)}</div>
+                </div>
+                <span aria-hidden className="text-accent">
+                  →
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <p className="border-t border-line px-5 py-3 text-[11px] text-ink-3">
+          Net of fees · Chicago time · Opens the trade review
+        </p>
+      </div>
+    </dialog>
   );
 }

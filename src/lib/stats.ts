@@ -125,6 +125,14 @@ export function dailyPnl(trades: ClosedTrade[]): Record<string, DayPnl> {
   return out;
 }
 
+/** Trades per exchange-time day (by close), oldest first within each day. Powers the calendar's day popup. */
+export function groupByDay<T extends { closedAt: string }>(trades: T[]): Record<string, T[]> {
+  const out: Record<string, T[]> = {};
+  for (const t of trades) (out[exchangeDay(t.closedAt)] ??= []).push(t);
+  for (const list of Object.values(out)) list.sort((a, b) => Date.parse(a.closedAt) - Date.parse(b.closedAt));
+  return out;
+}
+
 export interface Group {
   key: string;
   stats: Stats;

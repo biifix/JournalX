@@ -5,6 +5,7 @@ import {
   exchangeDay,
   equityCurve,
   exchangeWeekday,
+  groupByDay,
   groupStats,
   niceTicks,
   parseDay,
@@ -83,6 +84,20 @@ describe("dailyPnl", () => {
     ]);
     expect(days["2026-11-17"]).toEqual({ net: 60, count: 2, wins: 1 });
     expect(days["2026-11-18"]).toEqual({ net: 5, count: 1, wins: 1 });
+  });
+});
+
+describe("groupByDay", () => {
+  it("groups by exchange-time day of close, oldest first", () => {
+    const days = groupByDay([
+      trade({ id: "late", closedAt: "2026-11-17T20:00:00Z" }),
+      trade({ id: "next", closedAt: "2026-11-18T16:00:00Z" }),
+      trade({ id: "early", closedAt: "2026-11-17T15:00:00Z" }),
+      trade({ id: "overnight", closedAt: "2026-11-18T03:00:00Z" }), // still Nov 17 in Chicago
+    ]);
+    expect(days["2026-11-17"].map((t) => t.id)).toEqual(["early", "late", "overnight"]);
+    expect(days["2026-11-18"].map((t) => t.id)).toEqual(["next"]);
+    expect(Object.keys(days)).toHaveLength(2);
   });
 });
 

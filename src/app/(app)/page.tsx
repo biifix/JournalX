@@ -13,6 +13,7 @@ import {
   equityCurve,
   exchangeDay,
   exchangeWeekday,
+  groupByDay,
   groupStats,
   resolveRange,
   type ClosedTrade,
@@ -167,6 +168,16 @@ async function Dashboard({ searchParams }: { searchParams: SearchParams }) {
   const truncated = trades.length >= ROW_LIMIT;
   const points = equityCurve(trades);
   const days = dailyPnl(trades);
+  const dayTrades = groupByDay(
+    trades.map((t) => ({
+      id: t.id,
+      symbol: t.symbol,
+      direction: directions.get(t.id) ?? ("long" as const),
+      closedAt: t.closedAt,
+      netPnl: t.netPnl,
+      rMultiple: t.rMultiple,
+    })),
+  );
   // Newest first from the query, so trades[0] is the latest close; fall back to the current month.
   const initialMonth = exchangeDay(trades[0]?.closedAt ?? now.toISOString()).slice(0, 7);
   const recent = trades.slice(0, RECENT);
@@ -248,7 +259,7 @@ async function Dashboard({ searchParams }: { searchParams: SearchParams }) {
           </Card>
 
           <Card title="Daily P&L" subtitle="Net result of the trades that closed each day (Chicago time).">
-            <DailyCalendar days={days} initialMonth={initialMonth} />
+            <DailyCalendar days={days} trades={dayTrades} initialMonth={initialMonth} />
           </Card>
 
           <Card

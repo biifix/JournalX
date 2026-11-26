@@ -33,6 +33,14 @@ export function formatDateTime(iso: string | null | undefined): string {
   );
 }
 
+/** Time of day only, in exchange time ("2:40 PM CT"). */
+export function formatClock(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  return (
+    new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", timeStyle: "short" }).format(new Date(iso)) + " CT"
+  );
+}
+
 export function formatPct(n: number | null | undefined): string {
   return n == null ? "—" : `${(n * 100).toFixed(1)}%`;
 }
