@@ -31,19 +31,19 @@ describe("parseCsv", () => {
 });
 
 describe("parseTradovateFills", () => {
-  it("parses the real Fills export", () => {
+  it("parses the synthetic Fills export", () => {
     const r = parseTradovateFills(fixture);
     if (!r.ok) throw new Error(r.error);
     expect(r.fills).toHaveLength(9);
     expect(r.fills[0]).toMatchObject({
-      externalId: "731707770007",
+      externalId: "DEMO-001",
       contract: "MNQZ6",
       product: "MNQ",
       side: "buy",
       qty: 2,
-      price: 27089,
+      price: 20000,
       fee: 1,
-      executedAt: "2026-11-18T14:40:19.316Z",
+      executedAt: "2026-11-18T15:00:00.000Z",
     });
     expect(r.fills[1].side).toBe("sell"); // leading space in " Sell" is trimmed
   });
@@ -56,7 +56,7 @@ describe("parseTradovateFills", () => {
   });
 
   it("reports bad rows with their line numbers instead of skipping them", () => {
-    const bad = fixture.replace("27089.00", "abc");
+    const bad = fixture.replace("20000.00", "abc");
     const r = parseTradovateFills(bad);
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.error).toMatch(/Line 2: invalid price/);
@@ -67,7 +67,7 @@ describe("parseTradovateFills", () => {
   });
 });
 
-describe("groupFills on the real export", () => {
+describe("groupFills on the synthetic export", () => {
   const parsed = parseTradovateFills(fixture);
   if (!parsed.ok) throw new Error(parsed.error);
   const trades = groupFills(parsed.fills);
@@ -81,17 +81,17 @@ describe("groupFills on the real export", () => {
     ]);
   });
 
-  it("matches Tradovate's own gross P&L per trade (Performance report)", () => {
-    // Performance report: -114.00 + -114.50; -71.00; -64.00 + -114.00 + -114.50
+  it("calculates gross P&L for scaled entries and exits", () => {
+    // MNQ pays $2 per point. Gross results in points: +30, -15, +33.
     const gross = plan.map((p) => p.netPnl! + p.fees);
-    expect(gross[0]).toBeCloseTo(-228.5, 6);
-    expect(gross[1]).toBeCloseTo(-71, 6);
-    expect(gross[2]).toBeCloseTo(-292.5, 6);
+    expect(gross[0]).toBeCloseTo(60, 6);
+    expect(gross[1]).toBeCloseTo(-30, 6);
+    expect(gross[2]).toBeCloseTo(66, 6);
   });
 
   it("carries commissions through", () => {
     expect(plan.map((p) => p.fees)).toEqual([2, 1, 3]);
-    expect(plan.map((p) => p.netPnl)).toEqual([-230.5, -72, -295.5]);
+    expect(plan.map((p) => p.netPnl)).toEqual([58, -31, 63]);
   });
 
   it("marks everything new, then duplicate once the fills are known", () => {

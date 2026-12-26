@@ -30,7 +30,7 @@ export async function updateSession(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const isPublic = PUBLIC_PATHS.some((p) => pathname.startsWith(p));
 
-  if (!isAuthed && !isPublic) {
+  if (!isAuthed && !isPublic && pathname !== "/demo") {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = "";

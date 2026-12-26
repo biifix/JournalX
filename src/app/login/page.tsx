@@ -92,6 +92,7 @@ export default function LoginPage() {
             ? "Use an email link instead"
             : "Use a password instead"}
         </button>
+        <a href="/demo" className="text-sm text-accent underline">Explore the demo with sample trades</a>
       </div>
     </main>
   );
